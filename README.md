@@ -87,3 +87,7 @@ Set these on the host (not in a file in git):
 | `TRUST_PROXY` | `true` when the host puts a proxy in front |
 
 Leave `DEV_LOGIN` and `BILLING_FAKE` unset. Allow the host's IP address in MongoDB Atlas under Network Access.
+
+### On Vercel
+
+`vercel.json` sends every request to `api/index.js`, so there is no start command. Add the variables above in the project settings and redeploy. Startup errors are in the function logs.
