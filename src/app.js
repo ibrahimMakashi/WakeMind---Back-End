@@ -43,8 +43,9 @@ function createApp({config, stores, googleVerifier, playClient = null, rtdnVerif
     createBillingRouter({requireAuth, billingService, rtdnVerifier, limiter: createAuthLimiter(config)}),
   );
   app.use('/v1/sync', createSyncRouter({requireAuth, stores}));
-  if (config.devLogin) {
-    app.use('/v1/dev', createDevRouter({requireAuth, stores, now}));
+  if (config.devLogin || config.testPlanEmails.length > 0) {
+    const testerEmails = config.devLogin ? null : config.testPlanEmails;
+    app.use('/v1/dev', createDevRouter({requireAuth, stores, testerEmails, now}));
   }
   app.use('/v1/config', createConfigRouter({config}));
 

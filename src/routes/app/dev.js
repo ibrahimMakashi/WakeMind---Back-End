@@ -17,20 +17,32 @@ const SCENARIOS = {
 };
 const planBody = z.object({scenario: z.enum(Object.keys(SCENARIOS))}).strict();
 
-// Tools for testing on a phone. Mounted only when DEV_LOGIN=true, never in production.
-function createDevRouter({requireAuth, stores, now = () => new Date()}) {
+// Tools for testing on a phone. With DEV_LOGIN (never in production) every account may use them.
+// Otherwise only the accounts listed in TEST_PLAN_EMAILS may, and only on their own account.
+function createDevRouter({requireAuth, stores, testerEmails = null, now = () => new Date()}) {
   const router = express.Router();
   const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+  function requireTester(req, res, next) {
+    if (testerEmails && !testerEmails.includes(String(req.user.email).toLowerCase())) {
+      return res.status(403).json({error: {code: 'not_a_tester', message: 'This account cannot use test tools.'}});
+    }
+    return next();
+  }
+  const tester = [requireAuth, requireTester];
+
+  // The app shows its test section only when this succeeds.
+  router.get('/plan', tester, (req, res) => res.json({allowed: true}));
+
   // Moves the end of the signed-in user's trial. daysLeft can be negative to expire it.
-  router.post('/trial', requireAuth, validateBody(trialBody), async (req, res) => {
+  router.post('/trial', tester, validateBody(trialBody), async (req, res) => {
     const endsAt = new Date(now().getTime() + req.body.daysLeft * MS_PER_DAY);
     const user = await stores.users.setTrialEnd(req.user.id, endsAt);
     res.json({trialEndsAt: user.trialEndsAt});
   });
 
   // Puts the signed-in user into one of the states above. Only test purchases are touched.
-  router.post('/plan', requireAuth, validateBody(planBody), async (req, res) => {
+  router.post('/plan', tester, validateBody(planBody), async (req, res) => {
     const scenario = SCENARIOS[req.body.scenario];
     const userId = req.user.id;
     const at = days => new Date(now().getTime() + days * MS_PER_DAY);

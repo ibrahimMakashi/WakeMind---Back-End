@@ -86,7 +86,7 @@ Set these on the host (not in a file in git):
 | `GOOGLE_WEB_CLIENT_ID` | Web client ID |
 | `TRUST_PROXY` | `true` when the host puts a proxy in front |
 
-Leave `DEV_LOGIN` and `BILLING_FAKE` unset. Allow the host's IP address in MongoDB Atlas under Network Access.
+Leave `DEV_LOGIN` and `BILLING_FAKE` unset. To let your own testers switch plans, set `TEST_PLAN_EMAILS` to their Google emails, and remove it after testing. Allow the host's IP address in MongoDB Atlas under Network Access.
 
 ### On Vercel
 

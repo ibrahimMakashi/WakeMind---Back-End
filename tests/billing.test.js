@@ -416,3 +416,34 @@ describe('config safety', () => {
     expect(config.trialDays).toBe(15);
   });
 });
+
+describe('plan testing for listed accounts', () => {
+  const signIn = async (app, sub, email) => {
+    const res = await request(app).post('/v1/auth/google').send({idToken: googleToken(sub, email), deviceId: DEVICE_ID});
+    return {Authorization: `Bearer ${res.body.accessToken}`};
+  };
+  const env = {NODE_ENV: 'production', TEST_PLAN_EMAILS: 'Tester@example.com'};
+
+  it('lets a listed account switch its own plan', async () => {
+    const {app} = buildTestApp({env});
+    const auth = await signIn(app, 's1', 'tester@example.com');
+    await request(app).get('/v1/dev/plan').set(auth).expect(200);
+    await request(app).post('/v1/dev/plan').set(auth).send({scenario: 'yearly'}).expect(200);
+    await request(app).post('/v1/auth/dev').send({email: 'a@example.com', deviceId: DEVICE_ID}).expect(404);
+  });
+
+  it('refuses every other account and signed-out callers', async () => {
+    const {app} = buildTestApp({env});
+    const auth = await signIn(app, 's2', 'someone@example.com');
+    await request(app).get('/v1/dev/plan').set(auth).expect(403);
+    await request(app).post('/v1/dev/plan').set(auth).send({scenario: 'yearly'}).expect(403);
+    await request(app).post('/v1/dev/trial').set(auth).send({daysLeft: 99}).expect(403);
+    await request(app).get('/v1/dev/plan').expect(401);
+  });
+
+  it('has no test routes when no account is listed', async () => {
+    const {app} = buildTestApp({env: {NODE_ENV: 'production'}});
+    const auth = await signIn(app, 's3', 'tester@example.com');
+    await request(app).get('/v1/dev/plan').set(auth).expect(404);
+  });
+});

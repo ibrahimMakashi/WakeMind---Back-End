@@ -124,6 +124,7 @@ function loadConfig(env = process.env) {
     logLevel: env.LOG_LEVEL || 'info',
     trialDays,
     devLogin,
+    testPlanEmails: parseList(env.TEST_PLAN_EMAILS),
     billing: Object.freeze({
       fake: billingFake,
       packageName: env.GOOGLE_PLAY_PACKAGE_NAME || DEFAULT_PLAY_PACKAGE_NAME,
